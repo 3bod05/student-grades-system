@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة درجات الطلاب</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 900px; margin: auto; }
+    h1 { text-align: center; margin-bottom: 24px; color: #38bdf8; }
+    .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr auto; gap: 12px; }
+    input { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+    button { padding: 10px 18px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: bold; cursor: pointer; }
+    button:hover { background: #0369a1; }
+    .btn-del { background: #dc2626; padding: 6px 12px; }
+    .btn-del:hover { background: #b91c1c; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+    .stat-box { background: #0f172a; padding: 14px; border-radius: 8px; }
+    .stat-box span { display: block; font-size: 22px; font-weight: bold; color: #38bdf8; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 12px; text-align: center; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>نظام إدارة درجات الطلاب</h1>
+
+    <div class="card">
+      <div class="form-grid">
+        <input type="text" id="studentName" placeholder="اسم الطالب" />
+        <input type="number" id="studentGrade" placeholder="الدرجة (0 - 100)" min="0" max="100" />
+        <button onclick="addStudent()">إضافة</button>
+      </div>
+    </div>
+
+    <div class="card stats">
+      <div class="stat-box">عدد الطلاب<span id="totalCount">0</span></div>
+      <div class="stat-box">المتوسط العام<span id="avgGrade">0</span></div>
+      <div class="stat-box">أعلى درجة<span id="maxGrade">0</span></div>
+    </div>
+
+    <div class="card">
+      <input type="text" id="searchInput" placeholder="ابحث باسم الطالب..." onkeyup="renderTable()" style="width: 100%; margin-bottom: 12px;" />
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>اسم الطالب</th>
+            <th>الدرجة</th>
+            <th>التقدير</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="studentsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let students = JSON.parse(localStorage.getItem("students_data")) || [
+      { name: "أحمد محمد", grade: 92 },
+      { name: "سارة خالد", grade: 85 },
+      { name: "عبدالله علي", grade: 76 }
+    ];
+
+    function getLetter(g) {
+      if (g >= 90) return "A";
+      if (g >= 80) return "B";
+      if (g >= 70) return "C";
+      if (g >= 60) return "D";
+      return "F";
+    }
+
+    function saveAndRender() {
+      localStorage.setItem("students_data", JSON.stringify(students));
+      renderTable();
+    }
+
+    function addStudent() {
+      const nameInput = document.getElementById("studentName");
+      const gradeInput = document.getElementById("studentGrade");
+      const name = nameInput.value.trim();
+      const grade = Number(gradeInput.value);
+
+      if (!name || gradeInput.value === "" || grade < 0 || grade > 100) {
+        alert("أدخل اسماً صحيحاً ودرجة بين 0 و 100");
+        return;
+      }
+
+      students.push({ name, grade });
+      nameInput.value = "";
+      gradeInput.value = "";
+      saveAndRender();
+    }
+
+    function deleteStudent(index) {
+      students.splice(index, 1);
+      saveAndRender();
+    }
+
+    function renderTable() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tbody = document.getElementById("studentsTable");
+      tbody.innerHTML = "";
+
+      const filtered = students.filter(s => s.name.toLowerCase().includes(query));
+
+      filtered.forEach((student, idx) => {
+        const realIndex = students.indexOf(student);
+        tbody.innerHTML += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${student.name}</td>
+            <td>${student.grade}</td>
+            <td>${getLetter(student.grade)}</td>
+            <td><button class="btn-del" onclick="deleteStudent(${realIndex})">حذف</button></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("totalCount").textContent = students.length;
+      if (students.length > 0) {
+        const sum = students.reduce((acc, s) => acc + s.grade, 0);
+        const max = Math.max(...students.map(s => s.grade));
+        document.getElementById("avgGrade").textContent = (sum / students.length).toFixed(1);
+        document.getElementById("maxGrade").textContent = max;
+      } else {
+        document.getElementById("avgGrade").textContent = "0";
+        document.getElementById("maxGrade").textContent = "0";
+      }
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
